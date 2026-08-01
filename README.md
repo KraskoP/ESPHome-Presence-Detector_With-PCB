@@ -28,14 +28,16 @@ Before starting this project, you will need:
 ## PCB Design
 
 schematic:
-<img width="492" height="559" alt="image" src="https://github.com/user-attachments/assets/635c814a-1ec2-460c-b19b-519687a2a4ce" />
+<img width="710" height="913" alt="image" src="https://github.com/user-attachments/assets/7d02690c-359c-4bdd-9e42-8f50b8b3173a" />
+
 
 PCB:
-<img width="169" height="261" alt="image" src="https://github.com/user-attachments/assets/f12dec24-2f32-47f8-8688-a15900c4763b" />
+<img width="559" height="859" alt="image" src="https://github.com/user-attachments/assets/844f3d70-e7ce-4d14-bcb9-78398daaeb30" />
+
 
 ## Design Inspiration
 
-I wanted a clean and modern design for the detector, so i kindly asked chatGPT to make a few diffrent designes and shapes before settling on this final version:
+I wanted a clean and modern design for the detector, so i kindly asked chatGPT to make a few diffrent designes and shapes before settling on this version:
 
 <img width="1408" height="768" alt="Gemini_Generated_Image_1y6acm1y6acm1y6a" src="https://github.com/user-attachments/assets/b65594e3-b6e7-40ee-b4ca-89776852eb45" />
 
@@ -61,14 +63,14 @@ Thank you for your patience while I finish building and documenting the project.
 
 
 BOM:
-1. ws2812b LED
+1. ws2812b LED (you can desolder them from a led strip or those single pixels)
    <img width="668" height="632" alt="image" src="https://github.com/user-attachments/assets/1b975414-5dca-4ebe-80f4-aab977681654" />
 
 2. TSL2591 IIC I2C Light Sensor
    <img width="464" height="386" alt="image" src="https://github.com/user-attachments/assets/b0bf1e9d-2cc1-491a-8073-a0734676d4b0" />
 
-3. ESP32 S3 C3 SuperMini Development Board
-   <img width="444" height="399" alt="image" src="https://github.com/user-attachments/assets/3a2f3fb9-ce43-4df6-8553-18630505c2fb" />
+3. ESP32 S3 C3 SuperMini Development Board (Make sure the pins arent pre soldered, or you are gonna have a bad time)
+   <img width="800" height="800" alt="image" src="https://github.com/user-attachments/assets/0aa5a45b-d70b-491f-bb6d-6c9d4edd45d7" />
 
 5. HLK-LD2410c module
    <img width="357" height="411" alt="image" src="https://github.com/user-attachments/assets/631f1854-0919-49bc-8c19-3cfc71566e63" />
@@ -76,10 +78,10 @@ BOM:
 7. AM312 PIR motion detector
    <img width="378" height="380" alt="image" src="https://github.com/user-attachments/assets/1dea22d9-4476-4875-b6ef-096d0a11617e" />
 
-8. Female Straight Needle Pin Header
-   <img width="453" height="299" alt="image" src="https://github.com/user-attachments/assets/f0fa145c-1d12-4137-880b-a00f2f7623d5" />
+8. Female Pin Header
+   <img width="860" height="784" alt="image" src="https://github.com/user-attachments/assets/94bddabb-743c-48c9-a814-0ecc32b55053" />
 
 9. Custom PCB (gerber files are linked in the project)
-    <img width="507" height="772" alt="image" src="https://github.com/user-attachments/assets/1ea670e9-7abb-478a-92b8-1a5198646aa3" />
+    <img width="487" height="754" alt="Screenshot 2026-08-01 123347" src="https://github.com/user-attachments/assets/218e0ffe-1598-4a77-8f4a-05595ae20ea6" />
 
     
