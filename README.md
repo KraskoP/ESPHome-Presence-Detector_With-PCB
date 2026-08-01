@@ -35,13 +35,7 @@ PCB:
 <img width="559" height="859" alt="image" src="https://github.com/user-attachments/assets/844f3d70-e7ce-4d14-bcb9-78398daaeb30" />
 
 
-## Design Inspiration
-
-I wanted a clean and modern design for the detector, so i kindly asked chatGPT to make a few diffrent designes and shapes before settling on this version:
-
-<img width="1408" height="768" alt="Gemini_Generated_Image_1y6acm1y6acm1y6a" src="https://github.com/user-attachments/assets/b65594e3-b6e7-40ee-b4ca-89776852eb45" />
-
-i then started modeling my own...
+CAD Model:
 <img width="1279" height="720" alt="image" src="https://github.com/user-attachments/assets/5e05eeb4-a0a9-40d9-826e-b2632748764f" />
 
 
