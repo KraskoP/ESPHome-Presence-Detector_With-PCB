@@ -1,18 +1,22 @@
 # Board: ESP32-C3 Super Mini (Generic)
 # Definition: definitions/boards/esp32-c3-supermini/manifest.yaml
+#
+# NOTE: The Super Mini's onboard blue LED is hard-wired to GPIO8 (active LOW),
+# which is also used here as I2C SDA. It cannot be controlled separately while
+# GPIO8 is SDA. The red power LED is hard-wired to 3.3V (not software-controllable).
 
 substitutions:
   name: presence-sensor
   friendly_name: "Presence Sensor"
-  
+
   # Pin Assignments
   pir_pin: GPIO3
   ws2812b_pin: GPIO4
-  
+
   # I2C Pins (for TSL2591)
   i2c_sda: GPIO8
   i2c_scl: GPIO9
-  
+
   # UART Pins (for LD2410C)
   ld2410_tx: GPIO1
   ld2410_rx: GPIO7
@@ -31,7 +35,7 @@ logger:
 
 api:
   encryption:
-    key: "F7ViIO5/M8LV/Ve67E9GfHh85xXAf8uFSmWfIdFQUXo="
+    key: !secret api_encryption_key   # moved out of the repo - keep secrets.yaml in .gitignore
 
 ota:
   - platform: esphome
@@ -49,14 +53,14 @@ web_server:
   version: 3
   auth:
     username: !secret web_server_username
-    password: !secret web_server_password 
-    type: digest   
-  
+    password: !secret web_server_password
+    type: digest
+
 # Component Buses
 i2c:
   sda: ${i2c_sda}
   scl: ${i2c_scl}
-  scan: true
+  scan: false   # no boot-time scan -> less blinking of the onboard LED on GPIO8
 
 uart:
   id: uart_bus
@@ -66,54 +70,76 @@ uart:
 
 ld2410:
 
+# Software switch: enables/disables the WS2812B detection indicator.
+# Always OFF after boot.
+switch:
+  - platform: template
+    id: led_indicator_enable
+    name: "Detection LED Indicator"
+    icon: mdi:led-on
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    entity_category: config
+    on_turn_off:
+      - script.stop: flash_indicator
+      - light.turn_off: status_led
+
+# One shared routine for flashing the indicator (only when the switch is ON)
+script:
+  - id: flash_indicator
+    mode: restart
+    parameters:
+      r: float
+      g: float
+      b: float
+    then:
+      - if:
+          condition:
+            switch.is_on: led_indicator_enable
+          then:
+            - light.turn_on:
+                id: status_led
+                red: !lambda 'return r;'
+                green: !lambda 'return g;'
+                blue: !lambda 'return b;'
+                brightness: 50%   # limit brightness so the LED is not glaring
+            - delay: 1s
+            - light.turn_off: status_led
+
 binary_sensor:
-  # AM312 PIR (detekcja ruchu -> zielony na 1s)
+  # AM312 PIR (motion -> green for 1s)
   - platform: gpio
     pin: ${pir_pin}
     name: "PIR Motion"
     device_class: motion
     on_press:
       then:
-        - light.turn_on:
-            id: status_led
-            red: 0%
-            green: 100%
-            blue: 0%
-            brightness: 50% # Ograniczenie jasności, by dioda nie raziła
-        - delay: 1s
-        - light.turn_off:
-            id: status_led
+        - script.execute:
+            id: flash_indicator
+            r: 0.0
+            g: 1.0
+            b: 0.0
 
-    
   # LD2410
   - platform: ld2410
     has_target:
       name: "LD2410 Presence"
       on_press:
         then:
-          - light.turn_on:
-              id: status_led
-              red: 0%
-              green: 0%
-              blue: 100%
-              brightness: 50%
-          - delay: 1s
-          - light.turn_off:
-              id: status_led
-              
+          - script.execute:
+              id: flash_indicator
+              r: 0.0
+              g: 0.0
+              b: 1.0
     has_moving_target:
       name: "LD2410 Moving Target"
       on_press:
         then:
-          - light.turn_on:
-              id: status_led
-              red: 100%
-              green: 0%
-              blue: 10%
-              brightness: 50%
-          - delay: 1s
-          - light.turn_off:
-              id: status_led      
+          - script.execute:
+              id: flash_indicator
+              r: 1.0
+              g: 0.0
+              b: 0.1
     has_still_target:
       name: "LD2410 Still Target"
 
@@ -148,8 +174,9 @@ sensor:
 light:
   - platform: esp32_rmt_led_strip
     chipset: WS2812
-    channel_colors: GRB
+    rgb_order: GRB
     pin: ${ws2812b_pin}
     num_leds: 1
     name: "Status LED"
     id: status_led
+    restore_mode: ALWAYS_OFF
