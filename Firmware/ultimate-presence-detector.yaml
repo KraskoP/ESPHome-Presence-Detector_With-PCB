@@ -80,68 +80,76 @@ switch:
     optimistic: true
     restore_mode: ALWAYS_OFF
     entity_category: config
+    on_turn_on:
+      - script.execute: update_indicator
     on_turn_off:
-      - script.stop: flash_indicator
-      - light.turn_off: status_led
+      - script.execute: update_indicator
 
-# One shared routine for flashing the indicator (only when the switch is ON)
+# Sets the WS2812B colour from the CURRENT detection state.
+#   Orange = PIR and LD2410 moving target
+#   Green  = PIR only
+#   Yellow = LD2410 moving target only
+#   Blue   = LD2410 still target only
+#   Off   = nothing detected, or indicator switch OFF
 script:
-  - id: flash_indicator
+  - id: update_indicator
     mode: restart
-    parameters:
-      r: float
-      g: float
-      b: float
     then:
-      - if:
-          condition:
-            switch.is_on: led_indicator_enable
-          then:
-            - light.turn_on:
-                id: status_led
-                red: !lambda 'return r;'
-                green: !lambda 'return g;'
-                blue: !lambda 'return b;'
-                brightness: 50%   # limit brightness so the LED is not glaring
-            - delay: 1s
-            - light.turn_off: status_led
+      - lambda: |-
+          // Indicator disabled -> LED off
+          if (!id(led_indicator_enable).state) {
+            id(status_led).turn_off().perform();
+            return;
+          }
+
+          // Orange = PIR + LD2410 moving, Green = PIR only,
+          // Yellow = LD2410 moving only, Blue = LD2410 still only
+          bool pir = id(pir_motion).state;
+          bool moving = id(ld_moving).state;
+          float r = 0, g = 0, b = 0;
+          if (pir && moving) {
+            r = 1.0; g = 0.35;          // orange
+          } else if (pir) {
+            g = 1.0;                    // green
+          } else if (moving) {
+            r = 1.0; g = 0.75;          // yellow
+          } else if (id(ld_still).state) {
+            b = 1.0;
+          } else {
+            id(status_led).turn_off().perform();
+            return;
+          }
+
+          auto call = id(status_led).turn_on();
+          call.set_rgb(r, g, b);
+          call.set_brightness(0.5);   // limit brightness so the LED is not glaring
+          call.set_transition_length(150);
+          call.perform();
 
 binary_sensor:
-  # AM312 PIR (motion -> green for 1s)
+  # AM312 PIR
   - platform: gpio
     pin: ${pir_pin}
+    id: pir_motion
     name: "PIR Motion"
     device_class: motion
-    on_press:
-      then:
-        - script.execute:
-            id: flash_indicator
-            r: 0.0
-            g: 1.0
-            b: 0.0
+    on_state:
+      - script.execute: update_indicator
 
   # LD2410
   - platform: ld2410
     has_target:
       name: "LD2410 Presence"
-      on_press:
-        then:
-          - script.execute:
-              id: flash_indicator
-              r: 0.0
-              g: 0.0
-              b: 1.0
     has_moving_target:
+      id: ld_moving
       name: "LD2410 Moving Target"
-      on_press:
-        then:
-          - script.execute:
-              id: flash_indicator
-              r: 1.0
-              g: 0.0
-              b: 0.1
+      on_state:
+        - script.execute: update_indicator
     has_still_target:
+      id: ld_still
       name: "LD2410 Still Target"
+      on_state:
+        - script.execute: update_indicator
 
 sensor:
   # TSL2591 Light Sensor
