@@ -2,8 +2,8 @@
 # Definition: definitions/boards/esp32-c3-supermini/manifest.yaml
 
 substitutions:
-  name: ultimate-presence-detector
-  friendly_name: "Ultimate Presence Detector"
+  name: presence-sensor
+  friendly_name: "Presence Sensor"
   
   # Pin Assignments
   pir_pin: GPIO3
@@ -14,8 +14,8 @@ substitutions:
   i2c_scl: GPIO9
   
   # UART Pins (for LD2410C)
-  ld2410_tx: GPIO21
-  ld2410_rx: GPIO20
+  ld2410_tx: GPIO1
+  ld2410_rx: GPIO7
 
 esphome:
   name: ${name}
@@ -40,11 +40,18 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:
-    ssid: "Ultimate Presence Fallback"
-    password: "ultimatepresence"
-
+    ssid: Presence sensor Fallback Hotspot
+    password: !secret wifi_fallback_password
 captive_portal:
 
+web_server:
+  port: 80
+  version: 3
+  auth:
+    username: !secret web_server_username
+    password: !secret web_server_password 
+    type: digest   
+  
 # Component Buses
 i2c:
   sda: ${i2c_sda}
@@ -60,18 +67,53 @@ uart:
 ld2410:
 
 binary_sensor:
-  # AM312 PIR
+  # AM312 PIR (detekcja ruchu -> zielony na 1s)
   - platform: gpio
     pin: ${pir_pin}
     name: "PIR Motion"
     device_class: motion
+    on_press:
+      then:
+        - light.turn_on:
+            id: status_led
+            red: 0%
+            green: 100%
+            blue: 0%
+            brightness: 50% # Ograniczenie jasności, by dioda nie raziła
+        - delay: 1s
+        - light.turn_off:
+            id: status_led
 
+    
   # LD2410
   - platform: ld2410
     has_target:
       name: "LD2410 Presence"
+      on_press:
+        then:
+          - light.turn_on:
+              id: status_led
+              red: 0%
+              green: 0%
+              blue: 100%
+              brightness: 50%
+          - delay: 1s
+          - light.turn_off:
+              id: status_led
+              
     has_moving_target:
       name: "LD2410 Moving Target"
+      on_press:
+        then:
+          - light.turn_on:
+              id: status_led
+              red: 100%
+              green: 0%
+              blue: 10%
+              brightness: 50%
+          - delay: 1s
+          - light.turn_off:
+              id: status_led      
     has_still_target:
       name: "LD2410 Still Target"
 
@@ -106,7 +148,7 @@ sensor:
 light:
   - platform: esp32_rmt_led_strip
     chipset: WS2812
-    rgb_order: GRB
+    channel_colors: GRB
     pin: ${ws2812b_pin}
     num_leds: 1
     name: "Status LED"
